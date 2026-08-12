@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,6 +41,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -81,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import pl.net.marmak.linkshortener.ui.theme.LinkShortenerTheme
 import retrofit2.Call
+import java.net.URI
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -139,7 +142,8 @@ fun LinkShortenerApp() {
                     Modifier
                         .padding(innerPadding)
                         .widthIn(max = 600.dp)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .imePadding(),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -171,6 +175,14 @@ fun ShortenPage(stats: Stats?) {
     var showResult by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
+    val isValidUrl = remember(textFieldUrl) {
+        runCatching {
+            val uri = URI(textFieldUrl)
+            uri.scheme in listOf("http", "https") &&
+                    !uri.host.isNullOrBlank()
+        }.getOrDefault(false)
+    }
+
     fun performShorten(url: String = textFieldUrl) {
         scope.launch {
             showResult = false
@@ -182,6 +194,7 @@ fun ShortenPage(stats: Stats?) {
 
                 if (response.isSuccessful) {
                     shortenedUrl = response.body()?.link
+                    textFieldUrl = ""
                     showResult = true
                 } else {
                     showResult = false
@@ -216,6 +229,7 @@ fun ShortenPage(stats: Stats?) {
 
     UriTextField(
         label = stringResource(R.string.long_url),
+        value = textFieldUrl,
         onValueChange = { newUrl -> textFieldUrl = newUrl },
         modifier = Modifier
             .fillMaxWidth()
@@ -226,7 +240,7 @@ fun ShortenPage(stats: Stats?) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 10.dp),
-        enabled = !isLoading,
+        enabled = !isLoading && isValidUrl,
         onClick = { performShorten() }
     ) {
         if (isLoading) {
@@ -309,19 +323,16 @@ enum class AppDestinations(
 }
 
 @Composable
-fun UriTextField(label: String, modifier: Modifier = Modifier, onValueChange: (String) -> Unit, onDone: (String) -> Unit) {
-    var text by remember { mutableStateOf("") }
-
+fun UriTextField(label: String, value: String = "", modifier: Modifier = Modifier, onValueChange: (String) -> Unit, onDone: (String) -> Unit) {
     OutlinedTextField(
-        value = text,
+        value = value,
         onValueChange = { newText: String ->
-            text = newText
             onValueChange(newText)
         },
         label = { Text(label) },
         modifier = modifier.onKeyEvent {
             if (it.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_ENTER) {
-                onDone(text)
+                onDone(value)
                 true
             }
             false
@@ -334,7 +345,7 @@ fun UriTextField(label: String, modifier: Modifier = Modifier, onValueChange: (S
         ),
         singleLine = true,
         keyboardActions = KeyboardActions(
-            onDone = { onDone(text) }
+            onDone = { onDone(value) }
         )
     )
 }
