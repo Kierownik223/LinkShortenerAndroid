@@ -15,8 +15,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -33,6 +35,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActionScope
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -63,6 +67,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -121,14 +127,19 @@ fun LinkShortenerApp() {
             }
         }
     ) {
-        Scaffold(Modifier.fillMaxSize().padding(10.dp)) { innerPadding ->
+        Scaffold(Modifier
+            .fillMaxSize()
+            .padding(10.dp)) { innerPadding ->
             Row(
-                Modifier.widthIn(max = 600.dp).fillMaxSize(),
+                Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    Modifier.padding(innerPadding).fillMaxWidth(),
+                    Modifier
+                        .padding(innerPadding)
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth(),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -154,59 +165,66 @@ fun LinkShortenerApp() {
 fun ShortenPage(stats: Stats?) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var url by remember { mutableStateOf("") }
+    var textFieldUrl by remember { mutableStateOf("") }
     var shortenedUrl by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var showResult by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    UriTextField(
-        label = stringResource(R.string.long_url),
-        onValueChange = { newUrl -> url = newUrl },
-        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
-    )
-    LSButton(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-        enabled = !isLoading,
-        onClick = {
-            scope.launch {
-                showResult = false
-                isLoading = true
-                try {
-                    val response = LinkShortenerApi.instance.post_url(
-                        UrlBody(url)
-                    )
+    fun performShorten(url: String = textFieldUrl) {
+        scope.launch {
+            showResult = false
+            isLoading = true
+            try {
+                val response = LinkShortenerApi.instance.post_url(
+                    UrlBody(url)
+                )
 
-                    if (response.isSuccessful) {
-                        shortenedUrl = response.body()?.link
-                        showResult = true
-                    } else {
-                        showResult = false
-                        if (response.code() == 429) {
-                            val ratelimitTime = response.headers()["Retry-After"]
-                            errorMessage = if (ratelimitTime == null) {
-                                context.getString(R.string.ratelimit, context.getString(R.string.later))
-                            } else {
-                                context.getString(R.string.ratelimit, formatRatelimitString(context, ratelimitTime.toInt()))
-                            }
-                        } else if (response.code() == 500) {
-                            errorMessage = context.getString(R.string.internal_server_error)
-                        } else if (response.code() == 502 || response.code() == 503) {
-                            errorMessage = context.getString(R.string.service_unavailable)
-                        }
-                    }
-                } catch (e: Exception) {
+                if (response.isSuccessful) {
+                    shortenedUrl = response.body()?.link
+                    showResult = true
+                } else {
                     showResult = false
-                    Log.e(
-                        "API",
-                        "Request failed: ${e.javaClass.name}: ${e.message}",
-                        e
-                    )
-                } finally {
-                    isLoading = false
+                    if (response.code() == 429) {
+                        val ratelimitTime = response.headers()["Retry-After"]
+                        errorMessage = if (ratelimitTime == null) {
+                            context.getString(R.string.ratelimit, context.getString(R.string.later))
+                        } else {
+                            context.getString(R.string.ratelimit, formatRatelimitString(context, ratelimitTime.toInt()))
+                        }
+                    } else if (response.code() == 500) {
+                        errorMessage = context.getString(R.string.internal_server_error)
+                    } else if (response.code() == 502 || response.code() == 503) {
+                        errorMessage = context.getString(R.string.service_unavailable)
+                    }
                 }
+            } catch (e: Exception) {
+                showResult = false
+                Log.e(
+                    "API",
+                    "Request failed: ${e.javaClass.name}: ${e.message}",
+                    e
+                )
+            } finally {
+                isLoading = false
             }
         }
+    }
+
+    UriTextField(
+        label = stringResource(R.string.long_url),
+        onValueChange = { newUrl -> textFieldUrl = newUrl },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        onDone = { url -> performShorten(url) }
+    )
+    LSButton(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        enabled = !isLoading,
+        onClick = { performShorten() }
     ) {
         if (isLoading) {
             CircularProgressIndicator(
@@ -223,14 +241,23 @@ fun ShortenPage(stats: Stats?) {
         visible = showResult,
         enter = slideInVertically(
             initialOffsetY = { -it },
-            animationSpec = tween(200)
+            animationSpec = tween(500)
+        ) + expandVertically(
+            expandFrom = Alignment.Top,
+            animationSpec = tween(500)
+        ) + fadeIn(
+            animationSpec = tween(300)
         ),
         exit = slideOutVertically(
             targetOffsetY = { -it },
-            animationSpec = tween(200)
-        ),
+            animationSpec = tween(500)
+        ) + shrinkVertically(
+            shrinkTowards = Alignment.Top,
+            animationSpec = tween(500)
+        ) + fadeOut(
+            animationSpec = tween(300)
+        )
     ) {
-        Log.d("æ", shortenedUrl ?: "null")
         ResultUriTextField(
             value = shortenedUrl.orEmpty(),
             modifier = Modifier
@@ -279,24 +306,33 @@ enum class AppDestinations(
 }
 
 @Composable
-fun UriTextField(label: String, modifier: Modifier = Modifier, onValueChange: (String) -> Unit) {
+fun UriTextField(label: String, modifier: Modifier = Modifier, onValueChange: (String) -> Unit, onDone: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
 
     OutlinedTextField(
         value = text,
-        onValueChange = { newText ->
+        onValueChange = { newText: String ->
             text = newText
             onValueChange(newText)
         },
         label = { Text(label) },
-        modifier = modifier,
+        modifier = modifier.onKeyEvent {
+            if (it.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_ENTER) {
+                onDone(text)
+                true
+            }
+            false
+        },
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None,
-            autoCorrectEnabled =  false,
+            autoCorrectEnabled = false,
             keyboardType = KeyboardType.Uri,
             imeAction = ImeAction.Send
         ),
         singleLine = true,
+        keyboardActions = KeyboardActions(
+            onDone = { onDone(text) }
+        )
     )
 }
 
@@ -365,7 +401,9 @@ fun StatsText(
             )
         }
     } else {
-        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        Column(Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(stringResource(R.string.links_in_database, pluralStringResource(R.plurals.links, stats.linkCount, stats.linkCount)))
