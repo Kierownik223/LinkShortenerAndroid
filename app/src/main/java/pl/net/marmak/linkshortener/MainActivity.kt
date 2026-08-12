@@ -88,17 +88,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(ExperimentalMaterial3Api::class)
 @PreviewScreenSizes
 @Composable
 fun LinkShortenerApp() {
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.SHORTEN) }
-    val context = LocalContext.current
 
     var stats by remember { mutableStateOf<Stats?>(null) }
-
-    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         try {
@@ -125,127 +121,153 @@ fun LinkShortenerApp() {
             }
         }
     ) {
-        Scaffold(Modifier.fillMaxWidth().padding(10.dp)) { innerPadding ->
-            Row(Modifier.widthIn(max = 600.dp).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,) {
-                Column(Modifier.padding(innerPadding).fillMaxWidth(),
+        Scaffold(Modifier.fillMaxSize().padding(10.dp)) { innerPadding ->
+            Row(
+                Modifier.widthIn(max = 600.dp).fillMaxSize(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    Modifier.padding(innerPadding).fillMaxWidth(),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    val scope = rememberCoroutineScope()
-                    var url = "";
-                    var shortenedUrl by remember { mutableStateOf<String?>(null) }
-                    var isLoading by remember { mutableStateOf(false) }
-                    var showResult by remember { mutableStateOf(false) }
-
-                    UriTextField(
-                        label = stringResource(R.string.long_url),
-                        onValueChange = { newUrl -> url = newUrl },
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
-                    )
-                    LSButton(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                        enabled = !isLoading,
-                        onClick = {
-                            scope.launch {
-                                showResult = false
-                                isLoading = true
-                                try {
-                                    val response = LinkShortenerApi.instance.post_url(
-                                        UrlBody(url)
-                                    )
-
-                                    if (response.isSuccessful) {
-                                        shortenedUrl = response.body()?.link
-                                        showResult = true
-                                    } else {
-                                        showResult = false
-                                        if (response.code() == 429) {
-                                            val ratelimitTime = response.headers()["Retry-After"]
-                                            errorMessage = if (ratelimitTime == null) {
-                                                context.getString(R.string.ratelimit, context.getString(R.string.later))
-                                            } else {
-                                                context.getString(R.string.ratelimit, formatRatelimitString(context, ratelimitTime.toInt()))
-                                            }
-                                        } else if (response.code() == 500) {
-                                            errorMessage = context.getString(R.string.internal_server_error)
-                                        } else if (response.code() == 502 || response.code() == 503) {
-                                            errorMessage = context.getString(R.string.service_unavailable)
-                                        }
-                                    }
-                                } catch (e: Exception) {
-                                    showResult = false
-                                    Log.e(
-                                        "API",
-                                        "Request failed: ${e.javaClass.name}: ${e.message}",
-                                        e
-                                    )
-                                } finally {
-                                    isLoading = false
-                                }
-                            }
-                        }
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp
+                    when (currentDestination) {
+                        AppDestinations.SHORTEN -> {
+                            ShortenPage(
+                                stats = stats
                             )
-                        } else {
-                            Text(stringResource(R.string.shorten_button))
+                        }
+
+                        AppDestinations.CHECK -> {
+                            CheckPage()
                         }
                     }
-
-                    AnimatedVisibility(
-                        visible = showResult,
-                        enter = slideInVertically(
-                            initialOffsetY = { -it },
-                            animationSpec = tween(200)
-                        ),
-                        exit = slideOutVertically(
-                            targetOffsetY = { -it },
-                            animationSpec = tween(200)
-                        ),
-                    ) {
-                        Log.d("æ", shortenedUrl ?: "null")
-                        ResultUriTextField(
-                            value = shortenedUrl.orEmpty(),
-                            modifier = Modifier
-                                .padding(vertical = 10.dp)
-                                .fillMaxWidth()
-                        )
-                    }
-
-                    StatsText(stats)
                 }
-            }
-
-            errorMessage?.let { error ->
-                AlertDialog(
-                    onDismissRequest = {
-                        errorMessage = null
-                    },
-                    title = {
-                        Text(stringResource(R.string.error))
-                    },
-                    text = {
-                        Text(error)
-                    },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                errorMessage = null
-                            }
-                        ) {
-                            Text(stringResource(R.string.ok))
-                        }
-                    }
-                )
             }
         }
     }
+}
+
+@SuppressLint("LocalContextGetResourceValueCall")
+@Composable
+fun ShortenPage(stats: Stats?) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var url by remember { mutableStateOf("") }
+    var shortenedUrl by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+    var showResult by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    UriTextField(
+        label = stringResource(R.string.long_url),
+        onValueChange = { newUrl -> url = newUrl },
+        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+    )
+    LSButton(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        enabled = !isLoading,
+        onClick = {
+            scope.launch {
+                showResult = false
+                isLoading = true
+                try {
+                    val response = LinkShortenerApi.instance.post_url(
+                        UrlBody(url)
+                    )
+
+                    if (response.isSuccessful) {
+                        shortenedUrl = response.body()?.link
+                        showResult = true
+                    } else {
+                        showResult = false
+                        if (response.code() == 429) {
+                            val ratelimitTime = response.headers()["Retry-After"]
+                            errorMessage = if (ratelimitTime == null) {
+                                context.getString(R.string.ratelimit, context.getString(R.string.later))
+                            } else {
+                                context.getString(R.string.ratelimit, formatRatelimitString(context, ratelimitTime.toInt()))
+                            }
+                        } else if (response.code() == 500) {
+                            errorMessage = context.getString(R.string.internal_server_error)
+                        } else if (response.code() == 502 || response.code() == 503) {
+                            errorMessage = context.getString(R.string.service_unavailable)
+                        }
+                    }
+                } catch (e: Exception) {
+                    showResult = false
+                    Log.e(
+                        "API",
+                        "Request failed: ${e.javaClass.name}: ${e.message}",
+                        e
+                    )
+                } finally {
+                    isLoading = false
+                }
+            }
+        }
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(24.dp),
+                color = Color.White,
+                strokeWidth = 2.dp
+            )
+        } else {
+            Text(stringResource(R.string.shorten_button))
+        }
+    }
+
+    AnimatedVisibility(
+        visible = showResult,
+        enter = slideInVertically(
+            initialOffsetY = { -it },
+            animationSpec = tween(200)
+        ),
+        exit = slideOutVertically(
+            targetOffsetY = { -it },
+            animationSpec = tween(200)
+        ),
+    ) {
+        Log.d("æ", shortenedUrl ?: "null")
+        ResultUriTextField(
+            value = shortenedUrl.orEmpty(),
+            modifier = Modifier
+                .padding(vertical = 10.dp)
+                .fillMaxWidth()
+        )
+    }
+
+    StatsText(stats)
+
+    errorMessage?.let { error ->
+        AlertDialog(
+            onDismissRequest = {
+                errorMessage = null
+            },
+            title = {
+                Text(stringResource(R.string.error))
+            },
+            text = {
+                Text(error)
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        errorMessage = null
+                    }
+                ) {
+                    Text(stringResource(R.string.ok))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun CheckPage() {
+    Text("test")
 }
 
 enum class AppDestinations(
