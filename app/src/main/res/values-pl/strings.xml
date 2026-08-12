@@ -17,4 +17,5 @@
     <string name="later">chwilę</string>
     <string name="shortened_link">Skrócony link</string>
     <string name="copy">Kopiuj</string>
+    <string name="no_internet">Nie można odnaleźć serwera. Sprawdź swoje połączenie z Internetem i spróbuj ponownie.</string>
 </resources>

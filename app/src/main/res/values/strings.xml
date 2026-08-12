@@ -16,4 +16,5 @@
     <string name="later">a while</string>
     <string name="shortened_link">Shortened link</string>
     <string name="copy">Copy</string>
+    <string name="no_internet">The server could not be reached. Please check your Internet connection and try again.</string>
 </resources>

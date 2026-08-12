@@ -200,6 +200,9 @@ fun ShortenPage(stats: Stats?) {
                 }
             } catch (e: Exception) {
                 showResult = false
+                if (e.javaClass.name == "java.net.UnknownHostException") {
+                    errorMessage = context.getString(R.string.no_internet)
+                }
                 Log.e(
                     "API",
                     "Request failed: ${e.javaClass.name}: ${e.message}",
