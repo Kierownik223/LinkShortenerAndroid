@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">LinkShortener</string>
+    <string name="shorten_page">Shorten</string>
+    <string name="check_page">Check</string>
+    <string name="shorten_button">Shorten URL!</string>
+    <string name="long_url">Long URL</string>
+    <string name="stats_failed">Failed to get stats. Check your Internet connection.</string>
+    <string name="ratelimit">Too many shortened URLs created from your IP, please try again after %s</string>
+    <string name="error">Error</string>
+    <string name="internal_server_error">An internal server error has occured.</string>
+    <string name="service_unavailable">The server is currently unavailable. Please try again later.</string>
+    <string name="ok">OK</string>
+    <string name="links_in_database">%s in database</string>
+    <string name="total_clicks">%s in total</string>
+    <string name="minutes_and_seconds">%s and %s</string>
+    <string name="later">a while</string>
+    <string name="shortened_link">Shortened link</string>
+    <string name="copy">Copy</string>
+</resources>

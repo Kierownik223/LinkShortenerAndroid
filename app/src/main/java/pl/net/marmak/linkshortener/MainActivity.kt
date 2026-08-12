@@ -1,0 +1,392 @@
+package pl.net.marmak.linkshortener
+
+import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Bundle
+import android.util.Log
+import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import pl.net.marmak.linkshortener.ui.theme.LinkShortenerTheme
+import retrofit2.Call
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            LinkShortenerTheme {
+                LinkShortenerApp()
+            }
+        }
+    }
+}
+
+@SuppressLint("LocalContextGetResourceValueCall")
+@OptIn(ExperimentalMaterial3Api::class)
+@PreviewScreenSizes
+@Composable
+fun LinkShortenerApp() {
+    var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.SHORTEN) }
+    val context = LocalContext.current
+
+    var stats by remember { mutableStateOf<Stats?>(null) }
+
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        try {
+            stats = LinkShortenerApi.instance.get_stats().body()
+        } catch (e: Exception) {
+            Log.e("API", "Failed to get stats", e)
+        }
+    }
+
+    NavigationSuiteScaffold(
+        navigationSuiteItems = {
+            AppDestinations.entries.forEach {
+                item(
+                    icon = {
+                        Icon(
+                            painterResource(it.icon),
+                            contentDescription = stringResource(it.messageId)
+                        )
+                    },
+                    label = { Text(stringResource(it.messageId)) },
+                    selected = it == currentDestination,
+                    onClick = { currentDestination = it }
+                )
+            }
+        }
+    ) {
+        Scaffold(Modifier.fillMaxWidth().padding(10.dp)) { innerPadding ->
+            Row(Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,) {
+                Column(Modifier.padding(innerPadding).fillMaxWidth(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val scope = rememberCoroutineScope()
+                    var url = "";
+                    var shortenedUrl by remember { mutableStateOf<String?>(null) }
+                    var isLoading by remember { mutableStateOf(false) }
+                    var showResult by remember { mutableStateOf(false) }
+
+                    UriTextField(
+                        label = stringResource(R.string.long_url),
+                        onValueChange = { newUrl -> url = newUrl },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+                    )
+                    LSButton(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        enabled = !isLoading,
+                        onClick = {
+                            scope.launch {
+                                showResult = false
+                                isLoading = true
+                                try {
+                                    val response = LinkShortenerApi.instance.post_url(
+                                        UrlBody(url)
+                                    )
+
+                                    if (response.isSuccessful) {
+                                        shortenedUrl = response.body()?.link
+                                        showResult = true
+                                    } else {
+                                        showResult = false
+                                        if (response.code() == 429) {
+                                            val ratelimitTime = response.headers()["Retry-After"]
+                                            errorMessage = if (ratelimitTime == null) {
+                                                context.getString(R.string.ratelimit, context.getString(R.string.later))
+                                            } else {
+                                                context.getString(R.string.ratelimit, formatRatelimitString(context, ratelimitTime.toInt()))
+                                            }
+                                        } else if (response.code() == 500) {
+                                            errorMessage = context.getString(R.string.internal_server_error)
+                                        } else if (response.code() == 502 || response.code() == 503) {
+                                            errorMessage = context.getString(R.string.service_unavailable)
+                                        }
+                                    }
+                                } catch (e: Exception) {
+                                    showResult = false
+                                    Log.e(
+                                        "API",
+                                        "Request failed: ${e.javaClass.name}: ${e.message}",
+                                        e
+                                    )
+                                } finally {
+                                    isLoading = false
+                                }
+                            }
+                        }
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(stringResource(R.string.shorten_button))
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = showResult,
+                        enter = slideInVertically(
+                            initialOffsetY = { -it },
+                            animationSpec = tween(200)
+                        ),
+                        exit = slideOutVertically(
+                            targetOffsetY = { -it },
+                            animationSpec = tween(200)
+                        ),
+                    ) {
+                        Log.d("æ", shortenedUrl ?: "null")
+                        ResultUriTextField(
+                            value = shortenedUrl.orEmpty(),
+                            modifier = Modifier
+                                .padding(vertical = 10.dp)
+                                .fillMaxWidth()
+                        )
+                    }
+
+                    StatsText(stats)
+                }
+            }
+
+            errorMessage?.let { error ->
+                AlertDialog(
+                    onDismissRequest = {
+                        errorMessage = null
+                    },
+                    title = {
+                        Text(stringResource(R.string.error))
+                    },
+                    text = {
+                        Text(error)
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                errorMessage = null
+                            }
+                        ) {
+                            Text(stringResource(R.string.ok))
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+enum class AppDestinations(
+    val messageId: Int,
+    val icon: Int,
+) {
+    SHORTEN(R.string.shorten_page, R.drawable.ic_link),
+    CHECK(R.string.check_page, R.drawable.ic_search),
+}
+
+@Composable
+fun UriTextField(label: String, modifier: Modifier = Modifier, onValueChange: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+
+    OutlinedTextField(
+        value = text,
+        onValueChange = { newText ->
+            text = newText
+            onValueChange(newText)
+        },
+        label = { Text(label) },
+        modifier = modifier,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled =  false,
+            keyboardType = KeyboardType.Uri,
+            imeAction = ImeAction.Send
+        ),
+        singleLine = true,
+    )
+}
+
+@Composable
+fun ResultUriTextField(
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = {},
+            label = {
+                Text(stringResource(R.string.shortened_link))
+            },
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            readOnly = true,
+            trailingIcon = {
+                IconButton(
+                    onClick = {
+                        val clipboard = context.getSystemService(
+                            Context.CLIPBOARD_SERVICE
+                        ) as ClipboardManager
+
+                        clipboard.setPrimaryClip(
+                            ClipData.newPlainText("URL", value)
+                        )
+                    }
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_copy),
+                        contentDescription = stringResource(R.string.copy)
+                    )
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun LSButton(modifier: Modifier = Modifier, onClick: () -> Unit, enabled: Boolean = false, content: @Composable (RowScope.() -> Unit)) {
+    Button(onClick = { onClick() }, modifier, content = content, enabled = enabled)
+}
+
+@Composable
+fun StatsText(
+    stats: Stats?,
+    modifier: Modifier = Modifier
+) {
+    if (stats == null) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(24.dp),
+                strokeWidth = 2.dp
+            )
+        }
+    } else {
+        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(stringResource(R.string.links_in_database, pluralStringResource(R.plurals.links, stats.linkCount, stats.linkCount)))
+            Text(stringResource(R.string.total_clicks, pluralStringResource(R.plurals.clicks, stats.totalClicks, stats.totalClicks)))
+        }
+    }
+}
+
+fun formatRatelimitString(context: Context, totalSeconds: Int): String {
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+
+    return when {
+        minutes == 0 -> {
+            context.resources.getQuantityString(
+                R.plurals.seconds,
+                seconds,
+                seconds
+            )
+        }
+
+        seconds == 0 -> {
+            context.resources.getQuantityString(
+                R.plurals.minutes,
+                minutes,
+                minutes
+            )
+        }
+
+        else -> {
+            context.getString(
+                R.string.minutes_and_seconds,
+                context.resources.getQuantityString(
+                    R.plurals.minutes,
+                    minutes,
+                    minutes
+                ),
+                context.resources.getQuantityString(
+                    R.plurals.seconds,
+                    seconds,
+                    seconds
+                )
+            )
+        }
+    }
+}

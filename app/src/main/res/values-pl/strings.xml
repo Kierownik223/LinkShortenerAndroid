@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LinkShortener</string>
+    <string name="shorten_page">Skróć</string>
+    <string name="check_page">Sprawdź</string>
+    <string name="shorten_button">Skróć link!</string>
+    <string name="long_url">Długi link</string>
+    <string name="stats_failed">Nie można pobrać statystyk. Sprawdź swoje połączenie z Internetem.</string>
+    <string name="ratelimit">Zbyt wiele skróconych linków z Twojego adresu IP. Spróbuj ponownie za %s</string>
+    <string name="error">Błąd</string>
+    <string name="internal_server_error">Wystąpił wewnętrzny błąd serwera.</string>
+    <string name="service_unavailable">Serwer jest w tej chwili niedostępny. Spróbuj ponownie później.</string>
+    <string name="ok">OK</string>
+    <string name="links_in_database">%s w bazie danych</string>
+    <string name="total_clicks">Łącznie %s</string>
+    <string name="minutes_and_seconds">%s i %s</string>
+    <string name="later">chwilę</string>
+    <string name="shortened_link">Skrócony link</string>
+    <string name="copy">Kopiuj</string>
+</resources>

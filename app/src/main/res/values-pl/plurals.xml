@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="minutes">
+        <item quantity="one">%d minutę</item>
+        <item quantity="few">%d minuty</item>
+        <item quantity="many">%d minut</item>
+    </plurals>
+    <plurals name="seconds">
+        <item quantity="one">%d sekundę</item>
+        <item quantity="few">%d sekundy</item>
+        <item quantity="many">%d sekund</item>
+    </plurals>
+    <plurals name="clicks">
+        <item quantity="one">%d kliknięcie</item>
+        <item quantity="few">%d kliknięcia</item>
+        <item quantity="many">%d kliknięć</item>
+    </plurals>
+    <plurals name="links">
+        <item quantity="one">%d link</item>
+        <item quantity="few">%d linki</item>
+        <item quantity="many">%d linków</item>
+    </plurals>
+</resources>
