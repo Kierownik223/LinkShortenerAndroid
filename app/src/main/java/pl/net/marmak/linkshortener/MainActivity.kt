@@ -83,6 +83,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
 import pl.net.marmak.linkshortener.ui.theme.LinkShortenerTheme
 import retrofit2.Call
@@ -104,7 +109,10 @@ class MainActivity : ComponentActivity() {
 @PreviewScreenSizes
 @Composable
 fun LinkShortenerApp() {
-    var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.SHORTEN) }
+    val navController = rememberNavController()
+
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
 
     var stats by remember { mutableStateOf<Stats?>(null) }
 
@@ -118,58 +126,62 @@ fun LinkShortenerApp() {
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
-            AppDestinations.entries.forEach {
+            AppDestinations.entries.forEach { destination ->
                 item(
                     icon = {
                         Icon(
-                            painterResource(it.icon),
-                            contentDescription = stringResource(it.messageId)
+                            painterResource(destination.icon),
+                            contentDescription = stringResource(destination.messageId)
                         )
                     },
-                    label = { Text(stringResource(it.messageId)) },
-                    selected = it == currentDestination,
-                    onClick = { currentDestination = it }
+                    label = {
+                        Text(stringResource(destination.messageId))
+                    },
+                    selected = currentRoute == destination.route,
+                    onClick = {
+                        navController.navigate(destination.route) {
+                            launchSingleTop = true
+                            restoreState = true
+                            popUpTo(
+                                navController.graph.findStartDestination().id
+                            ) {
+                                saveState = true
+                            }
+                        }
+                    }
                 )
             }
         }
     ) {
         Scaffold(
-            Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         titleContentColor = MaterialTheme.colorScheme.primary,
                     ),
-                    title = { Text(stringResource(R.string.app_name)) }
+                    title = {
+                        Text(stringResource(R.string.app_name))
+                    }
                 )
             }
         ) { innerPadding ->
-            Row(
-                Modifier.fillMaxSize().padding(20.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+            NavHost(
+                navController = navController,
+                startDestination = AppDestinations.SHORTEN.route,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
             ) {
-                Column(
-                    Modifier
-                        .padding(innerPadding)
-                        .widthIn(max = 600.dp)
-                        .fillMaxWidth()
-                        .imePadding(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    when (currentDestination) {
-                        AppDestinations.SHORTEN -> {
-                            ShortenPage(
-                                stats = stats
-                            )
-                        }
+                composable(AppDestinations.SHORTEN.route) {
+                    ShortenPage(
+                        stats = stats
+                    )
+                }
 
-                        AppDestinations.CHECK -> {
-                            CheckPage()
-                        }
-                    }
+                composable(AppDestinations.CHECK.route) {
+                    CheckPage()
                 }
             }
         }
@@ -181,13 +193,13 @@ fun LinkShortenerApp() {
 fun ShortenPage(stats: Stats?) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var textFieldUrl by remember { mutableStateOf("") }
-    var shortenedUrl by remember { mutableStateOf<String?>(null) }
-    var isLoading by remember { mutableStateOf(false) }
-    var showResult by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var textFieldUrl by rememberSaveable { mutableStateOf("") }
+    var shortenedUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var isLoading by rememberSaveable { mutableStateOf(false) }
+    var showResult by rememberSaveable { mutableStateOf(false) }
+    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val isValidUrl = remember(textFieldUrl) {
+    val isValidUrl = rememberSaveable(textFieldUrl) {
         runCatching {
             val uri = URI(textFieldUrl)
             uri.scheme in listOf("http", "https") &&
@@ -239,63 +251,79 @@ fun ShortenPage(stats: Stats?) {
         }
     }
 
-    UriTextField(
-        label = stringResource(R.string.long_url),
-        value = textFieldUrl,
-        onValueChange = { newUrl -> textFieldUrl = newUrl },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        onDone = { url -> performShorten(url) }
-    )
-    LSButton(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        enabled = !isLoading && isValidUrl,
-        onClick = { performShorten() }
+    Row(
+        Modifier.fillMaxSize().padding(20.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(24.dp),
-                color = Color.White,
-                strokeWidth = 2.dp
+        Column(
+            Modifier
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .imePadding(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+
+            UriTextField(
+                label = stringResource(R.string.long_url),
+                value = textFieldUrl,
+                onValueChange = { newUrl -> textFieldUrl = newUrl },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp),
+                onDone = { url -> performShorten(url) }
             )
-        } else {
-            Text(stringResource(R.string.shorten_button))
+            LSButton(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp),
+                enabled = !isLoading && isValidUrl,
+                onClick = { performShorten() }
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(stringResource(R.string.shorten_button))
+                }
+            }
+
+            AnimatedVisibility(
+                visible = showResult,
+                enter = slideInVertically(
+                    initialOffsetY = { -it },
+                    animationSpec = tween(500)
+                ) + expandVertically(
+                    expandFrom = Alignment.Top,
+                    animationSpec = tween(500)
+                ) + fadeIn(
+                    animationSpec = tween(300)
+                ),
+                exit = slideOutVertically(
+                    targetOffsetY = { -it },
+                    animationSpec = tween(500)
+                ) + shrinkVertically(
+                    shrinkTowards = Alignment.Top,
+                    animationSpec = tween(500)
+                ) + fadeOut(
+                    animationSpec = tween(300)
+                )
+            ) {
+                ResultUriTextField(
+                    value = shortenedUrl.orEmpty(),
+                    modifier = Modifier
+                        .padding(vertical = 10.dp)
+                        .fillMaxWidth()
+                )
+            }
+
+            StatsText(stats)
         }
     }
-
-    AnimatedVisibility(
-        visible = showResult,
-        enter = slideInVertically(
-            initialOffsetY = { -it },
-            animationSpec = tween(500)
-        ) + expandVertically(
-            expandFrom = Alignment.Top,
-            animationSpec = tween(500)
-        ) + fadeIn(
-            animationSpec = tween(300)
-        ),
-        exit = slideOutVertically(
-            targetOffsetY = { -it },
-            animationSpec = tween(500)
-        ) + shrinkVertically(
-            shrinkTowards = Alignment.Top,
-            animationSpec = tween(500)
-        ) + fadeOut(
-            animationSpec = tween(300)
-        )
-    ) {
-        ResultUriTextField(
-            value = shortenedUrl.orEmpty(),
-            modifier = Modifier
-                .padding(vertical = 10.dp)
-                .fillMaxWidth()
-        )
-    }
-
-    StatsText(stats)
 
     errorMessage?.let { error ->
         AlertDialog(
@@ -327,11 +355,20 @@ fun CheckPage() {
 }
 
 enum class AppDestinations(
+    val route: String,
     val messageId: Int,
     val icon: Int,
 ) {
-    SHORTEN(R.string.shorten_page, R.drawable.ic_link),
-    CHECK(R.string.check_page, R.drawable.ic_search),
+    SHORTEN(
+        route = "shorten",
+        messageId = R.string.shorten_page,
+        icon = R.drawable.ic_link
+    ),
+    CHECK(
+        route = "check",
+        messageId = R.string.check_page,
+        icon = R.drawable.ic_search
+    ),
 }
 
 @Composable
