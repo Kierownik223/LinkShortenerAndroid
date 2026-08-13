@@ -10,6 +10,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -19,7 +21,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -174,18 +178,57 @@ fun LinkShortenerApp() {
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                composable(AppDestinations.SHORTEN.route) {
+                composable(AppDestinations.SHORTEN.route,
+                    enterTransition = {
+                        scaleIntoContainerLeft()
+                    },
+                    exitTransition = {
+                        scaleOutOfContainerRight()
+                    }) {
                     ShortenPage(
                         stats = stats
                     )
                 }
 
-                composable(AppDestinations.CHECK.route) {
+                composable(AppDestinations.CHECK.route,
+                    enterTransition = {
+                        scaleIntoContainerRight()
+                    },
+                    exitTransition = {
+                        scaleOutOfContainerLeft()
+                    }) {
                     CheckPage()
                 }
             }
         }
     }
+}
+
+fun scaleOutOfContainerRight(): ExitTransition {
+    return slideOutHorizontally(
+        animationSpec = tween(500),
+        targetOffsetX = { fullWidth -> -fullWidth }
+    )
+}
+
+fun scaleIntoContainerLeft(): EnterTransition {
+    return slideInHorizontally(
+        animationSpec = tween(500),
+        initialOffsetX = { fullWidth -> -fullWidth }
+    )
+}
+fun scaleIntoContainerRight(): EnterTransition {
+    return slideInHorizontally(
+        animationSpec = tween(500),
+        initialOffsetX = { fullWidth -> fullWidth }
+    )
+}
+
+fun scaleOutOfContainerLeft(): ExitTransition {
+    return slideOutHorizontally(
+        animationSpec = tween(500),
+        targetOffsetX = { fullWidth -> fullWidth }
+    )
 }
 
 @SuppressLint("LocalContextGetResourceValueCall")
