@@ -18,4 +18,7 @@
     <string name="shortened_link">Skrócony link</string>
     <string name="copy">Kopiuj</string>
     <string name="no_internet">Nie można odnaleźć serwera. Sprawdź swoje połączenie z Internetem i spróbuj ponownie.</string>
+    <string name="short_not_found">Nie można odnaleźć skróconego łącza z tym identyfikatorem!</string>
+    <string name="short_url">Skrócony link/identyfikator</string>
+    <string name="check_button">Sprawdź link!</string>
 </resources>

@@ -12,10 +12,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -25,7 +21,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,15 +32,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -60,7 +51,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,14 +59,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -84,7 +68,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -94,7 +77,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
 import pl.net.marmak.linkshortener.ui.theme.LinkShortenerTheme
-import retrofit2.Call
 import java.net.URI
 
 class MainActivity : ComponentActivity() {
@@ -358,6 +340,7 @@ fun ShortenPage(stats: Stats?) {
             ) {
                 ResultUriTextField(
                     value = shortenedUrl.orEmpty(),
+                    label = stringResource(R.string.shortened_link),
                     modifier = Modifier
                         .padding(vertical = 10.dp)
                         .fillMaxWidth()
@@ -394,7 +377,157 @@ fun ShortenPage(stats: Stats?) {
 
 @Composable
 fun CheckPage() {
-    Text("test")
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var textFieldUrl by rememberSaveable { mutableStateOf("") }
+    var longUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var isLoading by rememberSaveable { mutableStateOf(false) }
+    var showResult by rememberSaveable { mutableStateOf(false) }
+    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val isValidInput = rememberSaveable(textFieldUrl) {
+        runCatching {
+            val uri = URI(textFieldUrl)
+            uri.scheme in listOf("http", "https") &&
+                    !uri.host.isNullOrBlank()
+        }.getOrDefault(false)
+    }
+
+    @SuppressLint("LocalContextGetResourceValueCall")
+    fun performCheck(url: String = textFieldUrl) {
+        scope.launch {
+            showResult = false
+            isLoading = true
+            val path = URI(url).path
+            val id = path.substring(path.lastIndexOf('/') + 1)
+            try {
+                val response = LinkShortenerApi.instance.get_url(id)
+
+                if (response.isSuccessful) {
+                    longUrl = response.body()?.url
+                    textFieldUrl = ""
+                    showResult = true
+                } else {
+                    showResult = false
+                    if (response.code() == 404) {
+                        errorMessage = context.getString(R.string.short_not_found)
+                    } else if (response.code() == 500) {
+                        errorMessage = context.getString(R.string.internal_server_error)
+                    } else if (response.code() == 502 || response.code() == 503) {
+                        errorMessage = context.getString(R.string.service_unavailable)
+                    }
+                }
+            } catch (e: Exception) {
+                showResult = false
+                if (e.javaClass.name == "java.net.UnknownHostException") {
+                    errorMessage = context.getString(R.string.no_internet)
+                }
+                Log.e(
+                    "API",
+                    "Request failed: ${e.javaClass.name}: ${e.message}",
+                    e
+                )
+            } finally {
+                isLoading = false
+            }
+        }
+    }
+
+    Row(
+        Modifier.fillMaxSize().padding(20.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            Modifier
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .imePadding(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+
+            UriTextField(
+                label = stringResource(R.string.short_url),
+                value = textFieldUrl,
+                onValueChange = { newUrl -> textFieldUrl = newUrl },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp),
+                onDone = { url -> performCheck(url) }
+            )
+            LSButton(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp),
+                enabled = !isLoading && isValidInput,
+                onClick = { performCheck() }
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(stringResource(R.string.check_button))
+                }
+            }
+
+            AnimatedVisibility(
+                visible = showResult,
+                enter = slideInVertically(
+                    initialOffsetY = { -it },
+                    animationSpec = tween(500)
+                ) + expandVertically(
+                    expandFrom = Alignment.Top,
+                    animationSpec = tween(500)
+                ) + fadeIn(
+                    animationSpec = tween(300)
+                ),
+                exit = slideOutVertically(
+                    targetOffsetY = { -it },
+                    animationSpec = tween(500)
+                ) + shrinkVertically(
+                    shrinkTowards = Alignment.Top,
+                    animationSpec = tween(500)
+                ) + fadeOut(
+                    animationSpec = tween(300)
+                )
+            ) {
+                ResultUriTextField(
+                    label = stringResource(R.string.long_url),
+                    value = longUrl.orEmpty(),
+                    modifier = Modifier
+                        .padding(vertical = 10.dp)
+                        .fillMaxWidth()
+                )
+            }
+        }
+    }
+
+    errorMessage?.let { error ->
+        AlertDialog(
+            onDismissRequest = {
+                errorMessage = null
+            },
+            title = {
+                Text(stringResource(R.string.error))
+            },
+            text = {
+                Text(error)
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        errorMessage = null
+                    }
+                ) {
+                    Text(stringResource(R.string.ok))
+                }
+            }
+        )
+    }
 }
 
 enum class AppDestinations(
@@ -444,6 +577,7 @@ fun UriTextField(label: String, value: String = "", modifier: Modifier = Modifie
 
 @Composable
 fun ResultUriTextField(
+    label: String,
     value: String,
     modifier: Modifier = Modifier
 ) {
@@ -456,9 +590,7 @@ fun ResultUriTextField(
         OutlinedTextField(
             value = value,
             onValueChange = {},
-            label = {
-                Text(stringResource(R.string.shortened_link))
-            },
+            label = { Text(label) },
             modifier = Modifier.weight(1f),
             singleLine = true,
             readOnly = true,

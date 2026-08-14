@@ -17,4 +17,7 @@
     <string name="shortened_link">Shortened link</string>
     <string name="copy">Copy</string>
     <string name="no_internet">The server could not be reached. Please check your Internet connection and try again.</string>
+    <string name="short_not_found">A short URL with the requested ID could not be found!</string>
+    <string name="short_url">Short URL/ID</string>
+    <string name="check_button">Check URL!</string>
 </resources>
