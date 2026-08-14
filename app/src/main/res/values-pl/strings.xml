@@ -21,4 +21,5 @@
     <string name="short_not_found">Nie można odnaleźć skróconego łącza z tym identyfikatorem!</string>
     <string name="short_url">Skrócony link/identyfikator</string>
     <string name="check_button">Sprawdź link!</string>
+    <string name="paste">Wklej</string>
 </resources>

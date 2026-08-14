@@ -20,4 +20,5 @@
     <string name="short_not_found">A short URL with the requested ID could not be found!</string>
     <string name="short_url">Short URL/ID</string>
     <string name="check_button">Check URL!</string>
+    <string name="paste">Paste</string>
 </resources>

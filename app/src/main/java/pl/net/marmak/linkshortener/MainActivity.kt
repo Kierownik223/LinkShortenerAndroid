@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -549,6 +550,12 @@ enum class AppDestinations(
 
 @Composable
 fun UriTextField(label: String, value: String = "", modifier: Modifier = Modifier, onValueChange: (String) -> Unit, onDone: (String) -> Unit) {
+    val context = LocalContext.current
+    val clipboard = context.getSystemService(
+        Context.CLIPBOARD_SERVICE
+    ) as ClipboardManager
+    val keyboardController = LocalSoftwareKeyboardController.current
+
     OutlinedTextField(
         value = value,
         onValueChange = { newText: String ->
@@ -570,8 +577,38 @@ fun UriTextField(label: String, value: String = "", modifier: Modifier = Modifie
         ),
         singleLine = true,
         keyboardActions = KeyboardActions(
-            onDone = { onDone(value) }
-        )
+            onSend = { keyboardController?.hide(); onDone(value) }
+        ),
+        trailingIcon = {
+            IconButton(
+                onClick = {
+                    val primaryClip = clipboard.primaryClip
+                    if (primaryClip != null) {
+                        if (primaryClip.itemCount != 0) {
+                            val clipboardText = primaryClip
+                                .getItemAt(0)
+                                .coerceToText(context)
+                                .toString()
+                                .trim()
+
+                            if (runCatching {
+                                    val uri = URI(clipboardText)
+                                    uri.scheme in listOf("http", "https") &&
+                                            !uri.host.isNullOrBlank()
+                                }.getOrDefault(false)) {
+
+                                onValueChange(clipboardText)
+                            }
+                        }
+                    }
+                }
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_paste),
+                    contentDescription = stringResource(R.string.paste)
+                )
+            }
+        }
     )
 }
 
