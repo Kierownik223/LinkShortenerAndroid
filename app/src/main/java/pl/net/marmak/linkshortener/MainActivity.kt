@@ -1,11 +1,13 @@
 package pl.net.marmak.linkshortener
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
 import android.util.Log
 import android.content.Context
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -114,6 +116,7 @@ fun LinkShortenerApp() {
     }
 
     var showMenu by remember { mutableStateOf(false) }
+    val localContext = LocalContext.current
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
@@ -153,7 +156,11 @@ fun LinkShortenerApp() {
                     },
                     actions = {
                         OverflowMenu {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.settings))}, onClick = { /*TODO*/ })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.settings))}, onClick = {
+                                localContext.startActivity(
+                                    Intent(localContext, SettingsActivity::class.java)
+                                )
+                            })
                             DropdownMenuItem(text = { Text(stringResource(R.string.about))}, onClick = { /*TODO*/ })
                         }
                     }
@@ -712,7 +719,6 @@ fun OverflowMenu(content: @Composable () -> Unit) {
         content()
     }
 }
-
 
 fun formatRatelimitString(context: Context, totalSeconds: Int): String {
     val minutes = totalSeconds / 60
