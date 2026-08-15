@@ -38,6 +38,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -111,6 +113,8 @@ fun LinkShortenerApp() {
         }
     }
 
+    var showMenu by remember { mutableStateOf(false) }
+
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             AppDestinations.entries.forEach { destination ->
@@ -146,6 +150,12 @@ fun LinkShortenerApp() {
                 TopAppBar(
                     title = {
                         Text(stringResource(R.string.app_name))
+                    },
+                    actions = {
+                        OverflowMenu {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.settings))}, onClick = { /*TODO*/ })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.about))}, onClick = { /*TODO*/ })
+                        }
                     }
                 )
             }
@@ -682,6 +692,27 @@ fun StatsText(
         }
     }
 }
+
+@Composable
+fun OverflowMenu(content: @Composable () -> Unit) {
+    var showMenu by remember { mutableStateOf(false) }
+
+    IconButton(onClick = {
+        showMenu = !showMenu
+    }) {
+        Icon(
+            painterResource(R.drawable.ic_more),
+            contentDescription = stringResource(R.string.more),
+        )
+    }
+    DropdownMenu(
+        expanded = showMenu,
+        onDismissRequest = { showMenu = false }
+    ) {
+        content()
+    }
+}
+
 
 fun formatRatelimitString(context: Context, totalSeconds: Int): String {
     val minutes = totalSeconds / 60

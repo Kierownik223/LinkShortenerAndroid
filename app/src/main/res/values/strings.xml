@@ -21,4 +21,7 @@
     <string name="short_url">Short URL/ID</string>
     <string name="check_button">Check URL!</string>
     <string name="paste">Paste</string>
+    <string name="more">More</string>
+    <string name="about">About</string>
+    <string name="settings">Settings</string>
 </resources>

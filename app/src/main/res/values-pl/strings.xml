@@ -22,4 +22,7 @@
     <string name="short_url">Skrócony link/identyfikator</string>
     <string name="check_button">Sprawdź link!</string>
     <string name="paste">Wklej</string>
+    <string name="more">Więcej</string>
+    <string name="about">O aplikacji</string>
+    <string name="settings">Ustawienia</string>
 </resources>
