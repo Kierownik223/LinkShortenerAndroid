@@ -102,8 +102,7 @@ fun SettingsPage() {
         ) {
 
             Text(
-                text = "SERVER URL",
-                style = MaterialTheme.typography.labelSmall,
+                text = stringResource(R.string.change_server_url),
                 modifier = Modifier.padding(
                     start = 4.dp,
                     bottom = 8.dp
@@ -145,7 +144,7 @@ fun SettingsPage() {
                         )
                     ) {
                         Text(
-                            text = stringResource(R.string.invalid_server_url),
+                            text = stringResource(R.string.enter_correct_url),
                             color = MaterialTheme.colorScheme.error
                         )
                     }
@@ -174,7 +173,7 @@ fun SettingsPage() {
                     .fillMaxWidth()
                     .padding(top = 8.dp)
             ) {
-                Text("Change server URL")
+                Text(stringResource(R.string.change_server_url))
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -182,8 +181,8 @@ fun SettingsPage() {
             HorizontalDivider()
 
             SettingsSwitch(
-                title = "Dynamic colours",
-                description = "Use dynamic colours based on your device's wallpaper and system colour scheme.",
+                title = stringResource(R.string.dynamic_colours),
+                description = stringResource(R.string.dynamic_colours_description),
                 checked = dynamicColours,
                 onCheckedChange = {
                     scope.launch {
@@ -191,8 +190,6 @@ fun SettingsPage() {
                     }
                 }
             )
-
-            HorizontalDivider()
         }
     }
 }

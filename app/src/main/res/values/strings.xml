@@ -25,5 +25,10 @@
     <string name="about">About</string>
     <string name="settings">Settings</string>
     <string name="invalid_server_url">Invalid server URL!</string>
+    <string name="change_server_url">Change server URL</string>
+    <string name="server_url">Server URL</string>
+    <string name="enter_correct_url">Enter a valid HTTP(S) URL</string>
+    <string name="dynamic_colours">Dynamic colours</string>
+    <string name="dynamic_colours_description">Use dynamic colours based on your device\'s wallpaper</string>
 
 </resources>

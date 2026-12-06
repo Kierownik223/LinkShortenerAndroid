@@ -26,4 +26,9 @@
     <string name="about">O aplikacji</string>
     <string name="settings">Ustawienia</string>
     <string name="invalid_server_url">Nieprawidłowy adres serwera!</string>
+    <string name="change_server_url">Zmień adres serwera</string>
+    <string name="server_url">Adres serwera</string>
+    <string name="enter_correct_url">Wprowadź poprawny URL HTTP(S)</string>
+    <string name="dynamic_colours">Dynamiczne kolory</string>
+    <string name="dynamic_colours_description">Używaj dynamicznych kolorów na bazie tła Twojego telefonu</string>
 </resources>
