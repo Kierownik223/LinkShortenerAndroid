@@ -31,6 +31,12 @@
             android:label="@string/settings"
             android:theme="@style/Theme.LinkShortener"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".AboutActivity"
+            android:exported="false"
+            android:label="@string/about"
+            android:theme="@style/Theme.LinkShortener"
+            android:windowSoftInputMode="adjustResize" />
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false"

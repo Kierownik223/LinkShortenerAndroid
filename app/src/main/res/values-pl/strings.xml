@@ -31,4 +31,11 @@
     <string name="enter_correct_url">Wprowadź poprawny URL HTTP(S)</string>
     <string name="dynamic_colours">Dynamiczne kolory</string>
     <string name="dynamic_colours_description">Używaj dynamicznych kolorów na bazie tła Twojego telefonu</string>
+    <string name="author">Autorstwa MARMAK.net.pl</string>
+    <string name="server_software_author">Oprogramowanie serwerowe autorstwa Olek47</string>
+    <string name="server_version">Wersja serwera: %s</string>
+    <string name="app_version">Wersja aplikacji: %s</string>
+    <string name="server_github_button">GitHub (serwer)</string>
+    <string name="app_github_button">GitHub (aplikacja)</string>
+    <string name="app_author">Aplikacja autorstwa Kierownik223</string>
 </resources>

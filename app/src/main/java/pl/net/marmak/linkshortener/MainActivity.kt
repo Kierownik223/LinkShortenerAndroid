@@ -173,7 +173,11 @@ fun LinkShortenerApp() {
                                     Intent(localContext, SettingsActivity::class.java)
                                 )
                             })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.about))}, onClick = { /*TODO*/ })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.about))}, onClick = {
+                                localContext.startActivity(
+                                    Intent(localContext, AboutActivity::class.java)
+                                )
+                            })
                         }
                     }
                 )

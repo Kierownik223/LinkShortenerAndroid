@@ -30,5 +30,12 @@
     <string name="enter_correct_url">Enter a valid HTTP(S) URL</string>
     <string name="dynamic_colours">Dynamic colours</string>
     <string name="dynamic_colours_description">Use dynamic colours based on your device\'s wallpaper</string>
+    <string name="author">By MARMAK.net.pl</string>
+    <string name="server_software_author">Server software by Olek47</string>
+    <string name="server_version">Server version: %s</string>
+    <string name="app_version">App version: %s</string>
+    <string name="server_github_button">GitHub (server)</string>
+    <string name="app_github_button">GitHub (application)</string>
+    <string name="app_author">Application by Kierownik223</string>
 
 </resources>

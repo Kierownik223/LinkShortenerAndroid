@@ -15,6 +15,9 @@ interface LinkShortenerService {
     @GET("stats")
     suspend fun get_stats(): Response<Stats>
 
+    @GET("version")
+    suspend fun get_version(): Response<Version>
+
     @POST("url")
     suspend fun post_url(
         @Body request: UrlBody
