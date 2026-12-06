@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LinkShortener</string>
+    <string name="shorten_page">Shorten</string>
+    <string name="check_page">Check</string>
+    <string name="shorten_button">Shorten URL!</string>
+    <string name="long_url">Long URL</string>
+    <string name="stats_failed">Failed to get stats. Check your Internet connection.</string>
+    <string name="ratelimit">Too many shortened URLs created from your IP, please try again after %s</string>
+    <string name="error">Error</string>
+    <string name="internal_server_error">An internal server error has occured.</string>
+    <string name="service_unavailable">The server is currently unavailable. Please try again later.</string>
+    <string name="ok">The server is currently unavailable. Please try again later.</string>
+    <string name="links_in_database">%s in database</string>
+    <string name="total_clicks">%s in total</string>
+    <string name="minutes_and_seconds">%s and %s</string>
+    <string name="later">a moment</string>
+    <string name="shortened_link">Short link</string>
+    <string name="copy">Copy</string>
+    <string name="no_internet">The server could not be reached. Please check your Internet connection and try again.</string>
+    <string name="short_not_found">A short URL with the requested ID could not be found!</string>
+    <string name="short_url">Short URL/ID</string>
+    <string name="check_button">Check URL!</string>
+    <string name="paste">Paste</string>
+    <string name="more">More</string>
+    <string name="about">About</string>
+    <string name="settings">Settings</string>
+    <string name="invalid_server_url">Invalid server URL!</string>
+    <string name="change_server_url">Change server URL</string>
+    <string name="server_url">Server URL</string>
+    <string name="enter_correct_url">Enter a valid HTTP(S) URL</string>
+    <string name="dynamic_colours">Dynamic colors</string>
+    <string name="dynamic_colours_description">Use dynamic colors based on your device\'s wallpaper</string>
+
+</resources>
