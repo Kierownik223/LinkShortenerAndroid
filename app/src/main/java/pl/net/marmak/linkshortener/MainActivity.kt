@@ -75,6 +75,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -88,8 +90,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        lifecycleScope.launch {
+            LinkShortenerApi.initialize(this@MainActivity)
+        }
         setContent {
-            LinkShortenerTheme {
+            val context = LocalContext.current
+            val settings = remember { SettingsDataStore(context) }
+
+            val dynamicColours by settings.dynamicColours.collectAsStateWithLifecycle(
+                initialValue = true
+            )
+
+            LinkShortenerTheme(dynamicColor = dynamicColours) {
                 LinkShortenerApp()
             }
         }
